@@ -1,0 +1,415 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>数据总览 - 模具报价检索系统</title>
+    <style>
+        :root {
+            --bg: #f2f3f5;
+            --card: #ffffff;
+            --border: #d9dadd;
+            --text: #2c2e33;
+            --text-secondary: #6e7178;
+            --radius: 2px;
+        }
+        * { margin:0; padding:0; box-sizing:border-box; }
+        body {
+            font-family: "Microsoft YaHei", "PingFang SC", "Helvetica Neue", Arial, sans-serif;
+            background: var(--bg);
+            color: var(--text);
+            font-size: 13px;
+            line-height: 1.5;
+            min-height: 100vh;
+        }
+
+        /* 导航栏 */
+        .navbar {
+            background: #fff;
+            border-bottom: 1px solid var(--border);
+            padding: 0 20px;
+            height: 48px;
+            display: flex;
+            align-items: center;
+            justify-content: space-between;
+            position: sticky;
+            top: 0;
+            z-index: 100;
+        }
+        .navbar .logo { font-size: 15px; font-weight: 600; }
+        .navbar .nav-actions { display: flex; align-items: center; gap: 10px; }
+        .navbar .nav-actions .badge {
+            background: #ecedef;
+            color: var(--text-secondary);
+            padding: 3px 10px;
+            border-radius: 2px;
+            font-size: 12px;
+        }
+        .btn {
+            padding: 7px 14px;
+            font-size: 12px;
+            border: 1px solid var(--border);
+            border-radius: 2px;
+            cursor: pointer;
+            background: #fff;
+            color: var(--text);
+            transition: background 0.15s;
+        }
+        .btn:hover { background: #f4f5f6; }
+        .btn-primary { background: #4a4d54; color: #fff; border-color: #4a4d54; }
+        .btn-primary:hover { background: #3a3d43; }
+
+        /* 工具栏 */
+        .toolbar {
+            max-width: 100%;
+            margin: 0;
+            padding: 10px 16px;
+            display: flex;
+            align-items: center;
+            gap: 10px;
+            background: #fff;
+            border-bottom: 1px solid var(--border);
+        }
+        .toolbar input {
+            padding: 7px 12px;
+            font-size: 13px;
+            border: 1px solid var(--border);
+            border-radius: 2px;
+            outline: none;
+            width: 220px;
+        }
+        .toolbar input:focus { border-color: #4a4d54; }
+        .toolbar .spacer { flex: 1; }
+
+        /* 表格容器 */
+        .table-wrap {
+            flex: 1;
+            overflow: auto;
+            margin: 0;
+            height: calc(100vh - 48px - 46px - 42px);
+        }
+        .table-wrap table {
+            width: 100%;
+            border-collapse: collapse;
+            font-size: 12px;
+            table-layout: auto;
+            min-width: 100%;
+        }
+        .table-wrap thead { position: sticky; top: 0; z-index: 10; }
+        .table-wrap th {
+            background: #f2f3f5;
+            color: #2c2e33;
+            font-weight: 600;
+            padding: 8px 10px;
+            border-bottom: 2px solid #d9dadd;
+            text-align: left;
+            white-space: nowrap;
+            font-size: 12px;
+            cursor: pointer;
+        }
+        .table-wrap th:hover { background: #e4e5e8; }
+        .table-wrap td {
+            padding: 5px 10px;
+            border-bottom: 1px solid #eeeef0;
+            white-space: nowrap;
+            max-width: 200px;
+            overflow: hidden;
+            text-overflow: ellipsis;
+            color: #3a3d43;
+        }
+        .table-wrap tr:hover td { background: #f0f1f3; cursor: pointer; }
+        .table-wrap tr:nth-child(even) td { background: #fafbfc; }
+        .table-wrap tr:nth-child(even):hover td { background: #e8e9eb; }
+        .table-wrap tr.has-image td:first-child::after {
+            content: ' 📷';
+            font-size: 10px;
+            color: #4a4d54;
+        }
+        .table-wrap::-webkit-scrollbar { width: 6px; height: 6px; }
+        .table-wrap::-webkit-scrollbar-thumb { background: #c8ccd4; border-radius: 3px; }
+
+        .highlight { background: #fff3b0; padding: 0 2px; border-radius: 2px; }
+
+        /* 分页 */
+        .page-bar {
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            gap: 4px;
+            padding: 8px;
+            background: #fff;
+            border-top: 1px solid var(--border);
+        }
+        .page-bar button, .page-bar .pn {
+            padding: 5px 10px;
+            font-size: 12px;
+            border: 1px solid var(--border);
+            border-radius: 2px;
+            background: #fff;
+            color: var(--text);
+            cursor: pointer;
+        }
+        .page-bar button:disabled { opacity: 0.4; cursor: not-allowed; }
+        .page-bar .pn.active { background: #4a4d54; color: #fff; }
+        .page-bar .info { font-size: 12px; color: var(--text-secondary); padding: 0 8px; }
+
+        .empty { text-align:center; padding:60px; color:#b0b5be; font-size:14px; }
+        .loading { text-align:center; padding:60px; color:#b0b5be; }
+
+        /* 详情弹窗 */
+        .detail-overlay {
+            position: fixed; inset: 0; background: rgba(0,0,0,0.5);
+            z-index: 2000; display: none; align-items: center; justify-content: center;
+        }
+        .detail-overlay.active { display: flex; }
+        .detail-modal {
+            background: #fff; border-radius: 4px; max-width: 780px; width: 92vw;
+            max-height: 85vh; overflow-y: auto; box-shadow: 0 8px 32px rgba(0,0,0,0.25);
+        }
+        .detail-modal .dm-header {
+            padding: 14px 18px; border-bottom: 1px solid var(--border);
+            display: flex; justify-content: space-between; align-items: center;
+            position: sticky; top: 0; background: #fff; z-index: 1;
+        }
+        .detail-modal .dm-header h4 { font-size: 15px; font-weight: 600; }
+        .detail-modal .dm-close {
+            background: none; border: none; font-size: 20px; cursor: pointer;
+            color: var(--text-secondary); padding: 4px 8px;
+        }
+        .detail-modal .dm-body { padding: 16px 18px; }
+        .detail-modal .dm-images {
+            display: flex; gap: 8px; flex-wrap: wrap; margin-bottom: 14px;
+        }
+        .detail-modal .dm-images img {
+            width: 130px; height: 130px; object-fit: cover;
+            border: 1px solid var(--border); border-radius: 2px; cursor: pointer;
+        }
+        .detail-modal .dm-table {
+            width: 100%; border-collapse: collapse; font-size: 12px;
+        }
+        .detail-modal .dm-table td {
+            padding: 5px 8px; border-bottom: 1px solid #eeeef0;
+        }
+        .detail-modal .dm-table td:first-child {
+            font-weight: 600; color: var(--text-secondary); width: 110px; white-space: nowrap;
+        }
+        .img-overlay {
+            position: fixed; inset: 0; background: rgba(0,0,0,0.85);
+            z-index: 3000; display: none; align-items: center; justify-content: center; cursor: pointer;
+        }
+        .img-overlay.active { display: flex; }
+        .img-overlay img { max-width: 90vw; max-height: 90vh; object-fit: contain; }
+    </style>
+</head>
+<body>
+
+<nav class="navbar">
+    <div class="logo">数据总览</div>
+    <div class="nav-actions">
+        <a href="/" class="btn" style="text-decoration:none;">🏠 返回首页</a>
+        <span class="badge" id="infoBadge">加载中...</span>
+        <button class="btn" onclick="window.location.href='/search'">常规检索</button>
+        <button class="btn btn-primary" onclick="exportAll()">导出Excel</button>
+    </div>
+</nav>
+
+<div class="toolbar">
+    <input type="text" id="tableKeyword" placeholder="关键词搜索..." onkeydown="if(event.key==='Enter')loadTable(1)">
+    <button class="btn" onclick="loadTable(1)">搜索</button>
+    <button class="btn" onclick="document.getElementById('tableKeyword').value='';loadTable(1);">清空</button>
+    <span class="spacer"></span>
+    <span style="color:var(--text-secondary);font-size:12px;" id="recordInfo"></span>
+</div>
+
+<div class="table-wrap" id="tableWrap">
+    <div class="loading">加载中...</div>
+</div>
+
+<div class="page-bar" id="pageBar"></div>
+
+<!-- 详情弹窗 -->
+<div class="detail-overlay" id="detailOverlay" onclick="if(event.target===this)closeDetailModal()">
+    <div class="detail-modal">
+        <div class="dm-header">
+            <h4 id="dmTitle">详情</h4>
+            <button class="dm-close" onclick="closeDetailModal()">&times;</button>
+        </div>
+        <div class="dm-body" id="dmBody"></div>
+    </div>
+</div>
+<div class="img-overlay" id="imgOverlay" onclick="closeImageModal()">
+    <img id="imgOverlayImg" src="" alt="">
+</div>
+
+<script>
+let currentPage = 1;
+let totalPages = 1;
+let tableDataMap = {};  // row index -> full row data
+
+async function loadTable(page = 1) {
+    currentPage = page;
+    tableDataMap = {};
+    const keyword = document.getElementById('tableKeyword').value.trim();
+    const url = `/api/table_data?page=${page}&per_page=50&keyword=${encodeURIComponent(keyword)}`;
+
+    document.getElementById('tableWrap').innerHTML = '<div class="loading">加载中...</div>';
+
+    try {
+        const resp = await fetch(url);
+        const result = await resp.json();
+
+        document.getElementById('infoBadge').textContent = `共 ${result.total} 条`;
+        document.getElementById('recordInfo').textContent = `显示第 ${(page-1)*50+1}-${Math.min(page*50, result.total)} 条，共 ${result.total} 条`;
+
+        if (!result.data || result.data.length === 0) {
+            document.getElementById('tableWrap').innerHTML = '<div class="empty">暂无数据</div>';
+            document.getElementById('pageBar').innerHTML = '';
+            return;
+        }
+
+        const allCols = result.all_columns.filter(
+            c => !['id', '_row_num', 'file_path', 'file_name', 'import_time'].includes(c) &&
+                 !c.toLowerCase().startsWith('unnamed') && c !== 'nan' && c !== 'None'
+        );
+
+        // 表头
+        let thead = '<tr><th style="width:90px;">行号-项目号</th>';
+        for (const col of allCols) {
+            thead += `<th>${col}</th>`;
+        }
+        thead += '</tr>';
+
+        // 表体
+        let tbody = '';
+        let idx = 0;
+        for (const row of result.data) {
+            tableDataMap[idx] = row;  // 存储完整数据
+            const rowNum = row._row_num || '';
+            const projectNo = row['项目号'] || row['项目编号'] || '';
+            const displayId = projectNo ? `${rowNum}-${projectNo}` : `#${rowNum}`;
+            const hasImg = row._images && row._images.length > 0;
+            tbody += `<tr class="${hasImg ? 'has-image' : ''}" onclick="showDetail(${idx})">`;
+            tbody += `<td style="font-weight:600;color:#3a3d43;">${escapeHtml(displayId)}${hasImg ? '' : ''}</td>`;
+            for (const col of allCols) {
+                let val = String(row[col] || '');
+                if (keyword && val.includes(keyword)) {
+                    val = val.replace(new RegExp(escapeRegex(keyword), 'g'), `<span class="highlight">${keyword}</span>`);
+                }
+                tbody += `<td title="${escapeHtml(String(row[col] || ''))}">${val || '-'}</td>`;
+            }
+            tbody += '</tr>';
+            idx++;
+        }
+
+        document.getElementById('tableWrap').innerHTML = `<table><thead>${thead}</thead><tbody>${tbody}</tbody></table>`;
+
+        totalPages = result.total_pages;
+        renderPageBar(result);
+
+    } catch (e) {
+        document.getElementById('tableWrap').innerHTML = '<div class="empty">加载失败: ' + e.message + '</div>';
+    }
+}
+
+function renderPageBar(result) {
+    const { page, total_pages, total } = result;
+    if (total_pages <= 1) { document.getElementById('pageBar').innerHTML = ''; return; }
+
+    let html = `<button ${page<=1?'disabled':''} onclick="loadTable(1)">首页</button>`;
+    html += `<button ${page<=1?'disabled':''} onclick="loadTable(${page-1})">上一页</button>`;
+
+    let start = Math.max(1, page - 3);
+    let end = Math.min(total_pages, page + 3);
+    for (let i = start; i <= end; i++) {
+        html += `<span class="pn ${i===page?'active':''}" onclick="loadTable(${i})">${i}</span>`;
+    }
+
+    html += `<button ${page>=total_pages?'disabled':''} onclick="loadTable(${page+1})">下一页</button>`;
+    html += `<button ${page>=total_pages?'disabled':''} onclick="loadTable(${total_pages})">末页</button>`;
+    html += `<span class="info">共 ${total_pages} 页 / ${total} 条</span>`;
+
+    document.getElementById('pageBar').innerHTML = html;
+}
+
+function exportAll() {
+    window.location.href = '/api/export';
+}
+
+function escapeHtml(s) {
+    if (!s) return '';
+    const d = document.createElement('div');
+    d.textContent = s;
+    return d.innerHTML;
+}
+
+function escapeRegex(s) {
+    return s.replace(/[.*+?^${}()|[\]\\]/g, '\\$&');
+}
+
+// ============ 详情弹窗 ============
+function showDetail(idx) {
+    const row = tableDataMap[idx];
+    if (!row) return;
+
+    const allCols = document.querySelectorAll('thead th');
+    const cols = [];
+    allCols.forEach(th => {
+        const t = th.textContent.trim();
+        if (t && t !== '行号-项目号') cols.push(t);
+    });
+
+    const rowNum = row._row_num || '';
+    const projectNo = row['项目号'] || row['项目编号'] || '';
+    const displayId = projectNo ? `${rowNum}-${projectNo}` : `#${rowNum}`;
+
+    document.getElementById('dmTitle').textContent = displayId;
+
+    let html = '';
+
+    // 图片
+    if (row._images && row._images.length > 0) {
+        html += '<div class="dm-images">';
+        row._images.forEach(img => {
+            html += `<img src="${img}" onclick="showImage('${img}')" onerror="this.style.display='none'" loading="lazy">`;
+        });
+        html += '</div>';
+    }
+
+    // 详细字段
+    html += '<table class="dm-table">';
+    for (const col of cols) {
+        const val = row[col];
+        if (val === null || val === undefined || val === '') continue;
+        html += `<tr><td>${col}</td><td>${escapeHtml(String(val))}</td></tr>`;
+    }
+    html += '</table>';
+
+    document.getElementById('dmBody').innerHTML = html;
+    document.getElementById('detailOverlay').classList.add('active');
+}
+
+function closeDetailModal() {
+    document.getElementById('detailOverlay').classList.remove('active');
+}
+
+function showImage(src) {
+    document.getElementById('imgOverlayImg').src = src;
+    document.getElementById('imgOverlay').classList.add('active');
+}
+
+function closeImageModal() {
+    document.getElementById('imgOverlay').classList.remove('active');
+}
+
+document.addEventListener('keydown', (e) => {
+    if (e.key === 'Escape') {
+        closeDetailModal();
+        closeImageModal();
+    }
+});
+
+// 初始化
+loadTable(1);
+</script>
+</body>
+</html>

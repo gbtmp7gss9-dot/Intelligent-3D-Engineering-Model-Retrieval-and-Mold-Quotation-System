@@ -1,0 +1,376 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>个体数据详情 - 模具报价检索系统</title>
+    <style>
+        :root {
+            --bg: #f2f3f5;
+            --card: #ffffff;
+            --border: #d9dadd;
+            --text: #2c2e33;
+            --text-secondary: #6e7178;
+            --primary: #4a4d54;
+            --radius: 2px;
+            --shadow: 0 1px 2px rgba(0,0,0,0.04);
+        }
+        * { margin:0; padding:0; box-sizing:border-box; }
+        body {
+            font-family: "Microsoft YaHei", "PingFang SC", "Helvetica Neue", Arial, sans-serif;
+            background: var(--bg);
+            color: var(--text);
+            font-size: 13px;
+            line-height: 1.5;
+            min-height: 100vh;
+        }
+
+        /* 导航栏 */
+        .navbar {
+            background: #fff;
+            border-bottom: 1px solid var(--border);
+            padding: 0 20px;
+            height: 48px;
+            display: flex;
+            align-items: center;
+            justify-content: space-between;
+            position: sticky;
+            top: 0;
+            z-index: 100;
+            box-shadow: var(--shadow);
+        }
+        .navbar .logo { font-size: 15px; font-weight: 600; }
+        .navbar .nav-actions { display: flex; align-items: center; gap: 10px; }
+        .btn {
+            padding: 7px 14px;
+            font-size: 12px;
+            border: 1px solid var(--border);
+            border-radius: var(--radius);
+            cursor: pointer;
+            background: #fff;
+            color: var(--text);
+            text-decoration: none;
+            transition: background 0.15s;
+            display: inline-flex;
+            align-items: center;
+            gap: 4px;
+        }
+        .btn:hover { background: #f4f5f6; }
+        .btn-primary { background: #4a4d54; color: #fff; border-color: #4a4d54; }
+        .btn-primary:hover { background: #3a3d43; }
+
+        /* 主容器 */
+        .container {
+            max-width: 960px;
+            margin: 0 auto;
+            padding: 20px;
+        }
+
+        /* 状态提示 */
+        .status-bar {
+            background: var(--card);
+            border: 1px solid var(--border);
+            border-radius: var(--radius);
+            padding: 12px 18px;
+            margin-bottom: 16px;
+            display: flex;
+            align-items: center;
+            gap: 10px;
+            font-size: 13px;
+            box-shadow: var(--shadow);
+        }
+        .status-bar .dot { width: 8px; height: 8px; border-radius: 50%; }
+        .status-bar .dot.loading { background: #f0ad4e; animation: pulse 1s infinite; }
+        .status-bar .dot.success { background: #5d7f5e; }
+        .status-bar .dot.error { background: #c0392b; }
+        @keyframes pulse { 0%,100%{opacity:1;} 50%{opacity:0.3;} }
+
+        /* 详情卡片 */
+        .detail-card {
+            background: var(--card);
+            border: 1px solid var(--border);
+            border-radius: var(--radius);
+            box-shadow: var(--shadow);
+            overflow: hidden;
+        }
+        .detail-card .card-header {
+            padding: 16px 20px;
+            border-bottom: 1px solid var(--border);
+            display: flex;
+            align-items: center;
+            justify-content: space-between;
+            background: #fafbfc;
+        }
+        .detail-card .card-header h3 {
+            font-size: 16px;
+            font-weight: 600;
+            display: flex;
+            align-items: center;
+            gap: 8px;
+        }
+        .detail-card .card-header .badge {
+            font-size: 11px;
+            padding: 2px 8px;
+            border-radius: 10px;
+            background: #ecedef;
+            color: var(--text-secondary);
+        }
+        .detail-card .card-body { padding: 20px; }
+
+        /* 图片区 */
+        .image-gallery {
+            display: flex;
+            gap: 8px;
+            flex-wrap: wrap;
+            margin-bottom: 20px;
+            padding-bottom: 16px;
+            border-bottom: 1px solid #eeeef0;
+        }
+        .image-gallery img {
+            width: 140px;
+            height: 140px;
+            object-fit: cover;
+            border: 1px solid var(--border);
+            border-radius: var(--radius);
+            cursor: pointer;
+            transition: transform 0.15s, box-shadow 0.15s;
+        }
+        .image-gallery img:hover {
+            transform: scale(1.03);
+            box-shadow: 0 2px 8px rgba(0,0,0,0.12);
+        }
+        .image-gallery .no-img {
+            width: 140px;
+            height: 140px;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            border: 1px dashed var(--border);
+            border-radius: var(--radius);
+            color: #b0b5be;
+            font-size: 12px;
+        }
+
+        /* 字段表格 */
+        .field-table {
+            width: 100%;
+            border-collapse: collapse;
+            font-size: 13px;
+        }
+        .field-table tr { border-bottom: 1px solid #f2f3f5; }
+        .field-table tr:last-child { border-bottom: none; }
+        .field-table td {
+            padding: 8px 12px;
+            vertical-align: top;
+        }
+        .field-table td:first-child {
+            font-weight: 600;
+            color: var(--text-secondary);
+            width: 140px;
+            white-space: nowrap;
+            font-size: 12px;
+        }
+        .field-table td:last-child {
+            color: var(--text);
+            word-break: break-all;
+        }
+        .field-table tr:hover td { background: #fafbfc; }
+
+        /* 图片放大弹窗 */
+        .img-overlay {
+            position: fixed; inset: 0; background: rgba(0,0,0,0.85);
+            z-index: 3000; display: none; align-items: center; justify-content: center; cursor: pointer;
+        }
+        .img-overlay.active { display: flex; }
+        .img-overlay img { max-width: 90vw; max-height: 90vh; object-fit: contain; }
+
+        /* 空状态 */
+        .empty-state {
+            text-align: center;
+            padding: 60px 20px;
+            color: #b0b5be;
+        }
+        .empty-state .empty-icon { font-size: 48px; margin-bottom: 12px; }
+        .empty-state .empty-text { font-size: 14px; margin-bottom: 18px; }
+    </style>
+</head>
+<body>
+
+<!-- 导航栏 -->
+<nav class="navbar">
+    <div class="logo">模具报价检索系统 · 个体数据详情</div>
+    <div class="nav-actions">
+        <span id="navBadge" style="font-size:12px;color:var(--text-secondary);">加载中...</span>
+        <a href="/" class="btn">🏠 返回首页</a>
+        <a href="/search" class="btn">🔍 常规检索</a>
+        <a href="/table" class="btn">📊 数据总览</a>
+    </div>
+</nav>
+
+<!-- 主容器 -->
+<div class="container">
+    <!-- 状态栏 -->
+    <div class="status-bar" id="statusBar">
+        <span class="dot loading" id="statusDot"></span>
+        <span id="statusText">正在加载项目数据...</span>
+    </div>
+
+    <!-- 详情卡片 -->
+    <div class="detail-card" id="detailCard" style="display:none;">
+        <div class="card-header">
+            <h3>
+                <span id="cardTitle">-</span>
+                <span class="badge" id="cardBadge"></span>
+            </h3>
+            <span style="font-size:11px;color:var(--text-secondary);">模具报价数据</span>
+        </div>
+        <div class="card-body">
+            <div class="image-gallery" id="imageGallery"></div>
+            <table class="field-table">
+                <tbody id="fieldTableBody"></tbody>
+            </table>
+        </div>
+    </div>
+
+    <!-- 空状态 -->
+    <div class="empty-state" id="emptyState" style="display:none;">
+        <div class="empty-icon">🔍</div>
+        <div class="empty-text" id="emptyText">未找到相关数据</div>
+        <a href="/search" class="btn btn-primary">去常规检索</a>
+    </div>
+</div>
+
+<!-- 图片放大弹窗 -->
+<div class="img-overlay" id="imgOverlay" onclick="closeImageModal()">
+    <img id="imgOverlayImg" src="" alt="">
+</div>
+
+<script>
+const PROJECT_NO = {{ project_no|tojson|safe }};
+
+document.addEventListener('DOMContentLoaded', () => {
+    if (!PROJECT_NO) {
+        showError('未指定项目编号，请在 URL 中添加 ?project_no=XXX 参数');
+        return;
+    }
+    document.getElementById('navBadge').textContent = '项目: ' + PROJECT_NO;
+    loadDetail();
+});
+
+async function loadDetail() {
+    try {
+        const resp = await fetch('/api/item?project_no=' + encodeURIComponent(PROJECT_NO));
+        const result = await resp.json();
+
+        if (!result.success) {
+            showError(result.message || '未找到该项目的记录');
+            return;
+        }
+
+        renderDetail(result.data, result.all_columns);
+        setStatus('success', '已加载项目数据');
+        document.getElementById('navBadge').textContent = '项目: ' + PROJECT_NO;
+
+    } catch (e) {
+        showError('网络请求失败: ' + e.message);
+    }
+}
+
+function renderDetail(row, allColumns) {
+    // 显示卡片
+    document.getElementById('detailCard').style.display = '';
+    document.getElementById('emptyState').style.display = 'none';
+
+    // 标题
+    const projectNo = row['项目号'] || row['项目编号'] || row['模具号'] || PROJECT_NO;
+    const rowNum = row._row_num || '';
+    document.getElementById('cardTitle').textContent = projectNo;
+    document.getElementById('cardBadge').textContent = rowNum ? '行号 ' + rowNum : '';
+
+    // 图片
+    const imgGallery = document.getElementById('imageGallery');
+    if (row._images && row._images.length > 0) {
+        imgGallery.innerHTML = row._images.map(img =>
+            `<img src="${escapeAttr(img)}" onclick="showImage('${escapeAttr(img)}')" onerror="this.style.display='none'" loading="lazy" alt="产品图片">`
+        ).join('');
+    } else {
+        imgGallery.innerHTML = '<div class="no-img">暂无图片</div>';
+    }
+
+    // 字段表格 - 过滤系统列和空值，优先展示重要字段
+    const priorityKeys = ['项目号', '项目编号', '模具号', '模具编号', '研发号', '客户名称', '客户',
+        '产品名称', '产品编码', '模具类型', 'OA价格', '模具报价市场价未税_RMB',
+        '报价日期', '报价人', '模仁材料', '流道类型', '热流道品牌', '模腔数',
+        '产品尺寸', '产品材料', '模具寿命', '规格牌号', '发起人', '项目名称',
+        '模具结构描述', '模芯材料', '模架', '穴数', '热流道', '报价类别'];
+
+    const excludeCols = ['id', '_row_num', 'file_path', 'file_name', 'import_time', '_images'];
+    const usedCols = new Set();
+
+    // 按优先级排序列
+    const orderedCols = [];
+    for (const key of priorityKeys) {
+        if (row[key] !== undefined && row[key] !== null && row[key] !== '' && !usedCols.has(key)) {
+            orderedCols.push(key);
+            usedCols.add(key);
+        }
+    }
+    // 剩余字段
+    for (const key of Object.keys(row)) {
+        if (!excludeCols.includes(key) && !usedCols.has(key) && !key.toLowerCase().startsWith('unnamed') && key !== 'nan' && key !== 'None') {
+            const val = row[key];
+            if (val !== null && val !== undefined && val !== '') {
+                orderedCols.push(key);
+                usedCols.add(key);
+            }
+        }
+    }
+
+    const tbody = document.getElementById('fieldTableBody');
+    tbody.innerHTML = orderedCols.map(col => {
+        const val = String(row[col] || '');
+        return `<tr><td>${escapeHtml(col)}</td><td>${escapeHtml(val)}</td></tr>`;
+    }).join('');
+}
+
+function setStatus(type, text) {
+    const dot = document.getElementById('statusDot');
+    dot.className = 'dot ' + type;
+    document.getElementById('statusText').textContent = text;
+}
+
+function showError(msg) {
+    setStatus('error', msg);
+    document.getElementById('detailCard').style.display = 'none';
+    document.getElementById('emptyState').style.display = '';
+    document.getElementById('emptyText').textContent = msg;
+}
+
+function escapeHtml(s) {
+    if (!s) return '';
+    const d = document.createElement('div');
+    d.textContent = s;
+    return d.innerHTML;
+}
+
+function escapeAttr(s) {
+    if (!s) return '';
+    return String(s).replace(/&/g,'&amp;').replace(/"/g,'&quot;').replace(/'/g,'&#39;').replace(/</g,'&lt;').replace(/>/g,'&gt;');
+}
+
+function showImage(src) {
+    document.getElementById('imgOverlayImg').src = src;
+    document.getElementById('imgOverlay').classList.add('active');
+}
+
+function closeImageModal() {
+    document.getElementById('imgOverlay').classList.remove('active');
+}
+
+document.addEventListener('keydown', (e) => {
+    if (e.key === 'Escape') closeImageModal();
+});
+</script>
+
+</body>
+</html>

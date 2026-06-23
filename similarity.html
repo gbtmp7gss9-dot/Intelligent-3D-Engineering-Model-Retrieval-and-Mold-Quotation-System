@@ -1,0 +1,146 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>相似度检索 - 模具报价检索系统</title>
+    <style>
+        :root {
+            --bg: #f2f3f5;
+            --card: #ffffff;
+            --border: #d9dadd;
+            --text: #2c2e33;
+            --text-secondary: #6e7178;
+            --primary: #4a4d54;
+            --accent: #4a4d54;
+            --accent-light: #ecedef;
+            --radius: 2px;
+            --shadow: 0 1px 2px rgba(0,0,0,0.04);
+        }
+        * { margin:0; padding:0; box-sizing:border-box; }
+        body {
+            font-family: "Microsoft YaHei", "PingFang SC", "Helvetica Neue", Arial, sans-serif;
+            background: var(--bg);
+            color: var(--text);
+            font-size: 14px;
+            line-height: 1.5;
+            min-height: 100vh;
+            display: flex;
+            flex-direction: column;
+        }
+
+        .navbar {
+            background: #fff;
+            border-bottom: 1px solid var(--border);
+            padding: 0 24px;
+            height: 56px;
+            display: flex;
+            align-items: center;
+            justify-content: space-between;
+            box-shadow: var(--shadow);
+            position: sticky;
+            top: 0;
+            z-index: 100;
+        }
+        .navbar .logo {
+            font-size: 18px;
+            font-weight: 600;
+            color: var(--text);
+            letter-spacing: 1px;
+            display: flex;
+            align-items: center;
+            gap: 8px;
+            text-decoration: none;
+        }
+        .navbar .logo:hover { color: var(--accent); }
+        .nav-actions { display: flex; align-items: center; gap: 12px; }
+        .btn {
+            padding: 8px 16px;
+            font-size: 13px;
+            font-weight: 500;
+            border: 1px solid var(--border);
+            border-radius: var(--radius);
+            cursor: pointer;
+            background: #fff;
+            color: var(--text);
+            text-decoration: none;
+            transition: all 0.2s;
+            display: inline-flex;
+            align-items: center;
+            gap: 4px;
+        }
+        .btn:hover { background: #f4f5f6; }
+        .btn-primary { background: #4a4d54; color: #fff; border-color: #4a4d54; }
+        .btn-primary:hover { background: #3a3d43; }
+
+        .main-content {
+            flex: 1;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            padding: 40px 20px;
+        }
+        .placeholder-card {
+            background: var(--card);
+            border: 1px solid var(--border);
+            border-radius: 4px;
+            padding: 60px 40px;
+            text-align: center;
+            max-width: 520px;
+            width: 100%;
+            box-shadow: var(--shadow);
+        }
+        .placeholder-card .icon {
+            font-size: 56px;
+            margin-bottom: 20px;
+        }
+        .placeholder-card h2 {
+            font-size: 24px;
+            font-weight: 600;
+            margin-bottom: 12px;
+            letter-spacing: 1px;
+        }
+        .placeholder-card p {
+            color: var(--text-secondary);
+            font-size: 14px;
+            margin-bottom: 6px;
+        }
+        .placeholder-card .hint {
+            display: inline-block;
+            background: #e8e9eb;
+            color: var(--text-secondary);
+            padding: 4px 14px;
+            border-radius: 10px;
+            font-size: 12px;
+            margin-top: 16px;
+        }
+    </style>
+</head>
+<body>
+
+    <nav class="navbar">
+        <a href="/" class="logo">
+            <span>🔧</span>
+            <span>模具报价检索系统</span>
+        </a>
+        <div class="nav-actions">
+            <a href="/" class="btn">🏠 返回首页</a>
+            {% if username %}
+            <span style="font-size:12px;color:var(--text-secondary);">👤 {{ username }}</span>
+            <a href="/logout" class="btn" style="color:var(--danger);">退出</a>
+            {% endif %}
+        </div>
+    </nav>
+
+    <div class="main-content">
+        <div class="placeholder-card">
+            <div class="icon">📊</div>
+            <h2>相似度检索</h2>
+            <p>基于模具参数与历史数据进行相似度匹配</p>
+            <p>快速找到相近模具报价参考</p>
+            <span class="hint">功能开发中，敬请期待</span>
+        </div>
+    </div>
+
+</body>
+</html>

@@ -1,0 +1,304 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>模具报价检索系统</title>
+    <style>
+        :root {
+            --bg: #f2f3f5;
+            --card: #ffffff;
+            --border: #d9dadd;
+            --text: #2c2e33;
+            --text-secondary: #6e7178;
+            --primary: #4a4d54;
+            --accent: #4a4d54;
+            --accent-light: #ecedef;
+            --radius: 2px;
+            --shadow: 0 1px 2px rgba(0,0,0,0.04);
+        }
+
+        * { margin:0; padding:0; box-sizing:border-box; }
+
+        body {
+            font-family: "Microsoft YaHei", "PingFang SC", "Helvetica Neue", Arial, sans-serif;
+            background: var(--bg);
+            color: var(--text);
+            font-size: 14px;
+            line-height: 1.5;
+            min-height: 100vh;
+            display: flex;
+            flex-direction: column;
+        }
+
+        /* ========== 顶部导航栏 ========== */
+        .navbar {
+            background: #fff;
+            border-bottom: 1px solid var(--border);
+            padding: 0 24px;
+            height: 56px;
+            display: flex;
+            align-items: center;
+            justify-content: space-between;
+            box-shadow: var(--shadow);
+            position: sticky;
+            top: 0;
+            z-index: 100;
+        }
+        .navbar .logo {
+            font-size: 18px;
+            font-weight: 600;
+            color: var(--text);
+            letter-spacing: 1px;
+            display: flex;
+            align-items: center;
+            gap: 8px;
+        }
+        .navbar .logo .icon {
+            font-size: 22px;
+        }
+        .navbar .subtitle {
+            font-size: 12px;
+            color: var(--text-secondary);
+            font-weight: 400;
+        }
+
+        /* ========== 主内容区 ========== */
+        .main-content {
+            flex: 1;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            padding: 40px 20px;
+        }
+
+        .hero {
+            text-align: center;
+            max-width: 800px;
+            width: 100%;
+        }
+
+        .hero h1 {
+            font-size: 32px;
+            font-weight: 700;
+            color: var(--text);
+            margin-bottom: 8px;
+            letter-spacing: 2px;
+        }
+
+        .hero .divider {
+            width: 60px;
+            height: 3px;
+            background: var(--primary);
+            margin: 0 auto 16px;
+        }
+
+        .hero .desc {
+            font-size: 14px;
+            color: var(--text-secondary);
+            margin-bottom: 48px;
+            letter-spacing: 0.5px;
+        }
+
+        /* ========== 导航卡片 ========== */
+        .nav-cards {
+            display: grid;
+            grid-template-columns: repeat(3, 1fr);
+            gap: 24px;
+        }
+
+        .nav-card {
+            background: var(--card);
+            border: 1px solid var(--border);
+            border-radius: 4px;
+            padding: 36px 24px;
+            cursor: pointer;
+            transition: all 0.25s ease;
+            text-decoration: none;
+            color: var(--text);
+            display: flex;
+            flex-direction: column;
+            align-items: center;
+            gap: 14px;
+            box-shadow: var(--shadow);
+            position: relative;
+            overflow: hidden;
+        }
+
+        .nav-card::before {
+            content: '';
+            position: absolute;
+            top: 0;
+            left: 0;
+            right: 0;
+            height: 3px;
+            background: var(--primary);
+            transform: scaleX(0);
+            transform-origin: left;
+            transition: transform 0.25s ease;
+        }
+
+        .nav-card:hover {
+            box-shadow: 0 4px 16px rgba(0,0,0,0.1);
+            transform: translateY(-2px);
+            border-color: #b0b5be;
+        }
+
+        .nav-card:hover::before {
+            transform: scaleX(1);
+        }
+
+        .nav-card .card-icon {
+            width: 64px;
+            height: 64px;
+            border-radius: 50%;
+            background: var(--accent-light);
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            font-size: 28px;
+            transition: all 0.25s ease;
+        }
+
+        .nav-card:hover .card-icon {
+            background: #4a4d54;
+            color: #fff;
+        }
+
+        .nav-card .card-icon span {
+            transition: color 0.25s ease;
+        }
+
+        .nav-card:hover .card-icon span {
+            color: #fff;
+        }
+
+        .nav-card .card-title {
+            font-size: 17px;
+            font-weight: 600;
+            letter-spacing: 1px;
+        }
+
+        .nav-card .card-desc {
+            font-size: 13px;
+            color: var(--text-secondary);
+            text-align: center;
+            line-height: 1.6;
+        }
+
+        .nav-card.disabled {
+            opacity: 0.6;
+            cursor: not-allowed;
+        }
+
+        .nav-card.disabled:hover {
+            transform: none;
+            box-shadow: var(--shadow);
+            border-color: var(--border);
+        }
+
+        .nav-card.disabled:hover::before {
+            transform: scaleX(0);
+        }
+
+        .nav-card .coming-soon {
+            display: inline-block;
+            background: #e8e9eb;
+            color: var(--text-secondary);
+            padding: 2px 10px;
+            border-radius: 10px;
+            font-size: 11px;
+            letter-spacing: 0.5px;
+        }
+
+        /* ========== 底部信息 ========== */
+        .footer {
+            text-align: center;
+            padding: 16px;
+            font-size: 12px;
+            color: var(--text-secondary);
+            border-top: 1px solid var(--border);
+            background: #fff;
+        }
+
+        /* ========== 响应式 ========== */
+        @media (max-width: 768px) {
+            .nav-cards {
+                grid-template-columns: 1fr;
+                gap: 16px;
+            }
+            .hero h1 {
+                font-size: 24px;
+            }
+        }
+    </style>
+</head>
+<body>
+
+    <!-- 顶部导航 -->
+    <nav class="navbar">
+        <div class="logo">
+            <span class="icon">🔧</span>
+            <span>模具报价检索系统</span>
+        </div>
+        <div class="subtitle" style="display:flex;align-items:center;gap:16px;">
+            <span>Mold Quotation Search System</span>
+            {% if username %}
+            <span style="font-size:12px;color:var(--text-secondary);">👤 {{ username }}</span>
+            <a href="/logout" style="font-size:11px;color:var(--danger);text-decoration:none;" title="退出登录">退出</a>
+            {% endif %}
+        </div>
+    </nav>
+
+    <!-- 主内容 -->
+    <div class="main-content">
+        <div class="hero">
+            <h1>模具报价检索系统</h1>
+            <div class="divider"></div>
+            <p class="desc">高效检索 · 智能分析 · 精准报价</p>
+
+            <div class="nav-cards">
+                <!-- 常规检索 -->
+                <a href="/search" class="nav-card">
+                    <div class="card-icon">
+                        <span>🔍</span>
+                    </div>
+                    <div class="card-title">常规检索</div>
+                    <div class="card-desc">
+                        基于模具号、客户、项目等多维度条件进行筛选查询，支持关键词搜索与Excel导出
+                    </div>
+                </a>
+
+                <!-- 相似度检索 -->
+                <a href="/similarity" class="nav-card disabled">
+                    <div class="card-icon">
+                        <span>📊</span>
+                    </div>
+                    <div class="card-title">相似度检索</div>
+                    <div class="card-desc">
+                        基于模具参数与历史数据进行相似度匹配，快速找到相近模具报价参考
+                    </div>
+                    <span class="coming-soon">即将上线</span>
+                </a>
+
+                <!-- 分析模型自动报价 -->
+                <a href="/autoquote" class="nav-card">
+                    <div class="card-icon">
+                        <span>🤖</span>
+                    </div>
+                    <div class="card-title">分析模型自动报价</div>
+                    <div class="card-desc">
+                        上传模型文件与DFM报告，利用分析模型自动计算模具报价，提升报价效率与准确性
+                    </div>
+                </a>
+            </div>
+        </div>
+    </div>
+
+    <!-- 底部 -->
+    <div class="footer">
+        © 2026 模具报价检索系统 · 保留所有权利
+    </div>
+
+</body>
+</html>

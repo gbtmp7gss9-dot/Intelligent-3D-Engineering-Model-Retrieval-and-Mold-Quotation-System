@@ -1,0 +1,1256 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>模具报价检索系统</title>
+    <style>
+        :root {
+            --bg: #f2f3f5;
+            --card: #ffffff;
+            --border: #d9dadd;
+            --text: #2c2e33;
+            --text-secondary: #6e7178;
+            --primary: #4a4d54;
+            --accent: #4a4d54;
+            --accent-light: #ecedef;
+            --danger: #c0392b;
+            --success: #5d7f5e;
+            --radius: 2px;
+            --shadow: 0 1px 2px rgba(0,0,0,0.04);
+        }
+
+        * { margin:0; padding:0; box-sizing:border-box; }
+
+        body {
+            font-family: "Microsoft YaHei", "PingFang SC", "Helvetica Neue", Arial, sans-serif;
+            background: var(--bg);
+            color: var(--text);
+            font-size: 13px;
+            line-height: 1.5;
+            min-height: 100vh;
+        }
+
+        /* ========== 顶部导航栏 ========== */
+        .navbar {
+            background: #fff;
+            border-bottom: 1px solid var(--border);
+            padding: 0 20px;
+            height: 52px;
+            display: flex;
+            align-items: center;
+            justify-content: space-between;
+            box-shadow: var(--shadow);
+            position: sticky;
+            top: 0;
+            z-index: 100;
+        }
+        .navbar .logo {
+            font-size: 16px;
+            font-weight: 600;
+            color: var(--text);
+            letter-spacing: 0.5px;
+        }
+        .navbar .nav-actions {
+            display: flex;
+            align-items: center;
+            gap: 12px;
+        }
+        .nav-actions .db-badge {
+            background: #ecedef;
+            color: var(--text-secondary);
+            padding: 3px 10px;
+            border-radius: 2px;
+            font-size: 12px;
+        }
+
+        /* ========== 容器布局 ========== */
+        .app-container {
+            max-width: 1800px;
+            margin: 0 auto;
+            padding: 16px 20px;
+            display: flex;
+            gap: 18px;
+            height: calc(100vh - 52px);
+        }
+
+        /* ========== 左侧筛选面板 ========== */
+        .filter-panel {
+            width: 420px;
+            flex-shrink: 0;
+            background: var(--card);
+            border: 1px solid var(--border);
+            border-radius: var(--radius);
+            padding: 18px;
+            display: flex;
+            flex-direction: column;
+            gap: 10px;
+            overflow-y: auto;
+            box-shadow: var(--shadow);
+        }
+        .filter-panel::-webkit-scrollbar { width: 4px; }
+        .filter-panel::-webkit-scrollbar-thumb { background: #c8ccd4; border-radius: 2px; }
+
+        .filter-panel h3 {
+            font-size: 16px;
+            font-weight: 600;
+            color: var(--text);
+            margin-bottom: 2px;
+            padding-bottom: 10px;
+            border-bottom: 2px solid #eee;
+        }
+
+        .search-group {
+            position: relative;
+        }
+        .search-group label {
+            display: block;
+            font-size: 13px;
+            font-weight: 500;
+            color: var(--text-secondary);
+            margin-bottom: 4px;
+        }
+        .search-group input, .search-group select {
+            width: 100%;
+            padding: 9px 12px;
+            font-size: 13px;
+            border: 1px solid var(--border);
+            border-radius: var(--radius);
+            outline: none;
+            background: #fff;
+            color: var(--text);
+            transition: border-color 0.2s, box-shadow 0.2s;
+        }
+        .search-group input:focus, .search-group select:focus {
+            border-color: #4a4d54;
+            box-shadow: 0 0 0 2px rgba(74,77,84,0.08);
+        }
+        .search-group input::placeholder { color: #b0b5be; }
+
+        .suggestions-dropdown {
+            position: absolute;
+            top: 100%;
+            left: 0;
+            right: 0;
+            background: #fff;
+            border: 1px solid var(--border);
+            border-top: none;
+            border-radius: 0 0 var(--radius) var(--radius);
+            max-height: 200px;
+            overflow-y: auto;
+            z-index: 200;
+            display: none;
+            box-shadow: 0 4px 12px rgba(0,0,0,0.1);
+        }
+        .suggestions-dropdown.active { display: block; }
+        .suggestions-dropdown .sug-item {
+            padding: 8px 12px;
+            cursor: pointer;
+            font-size: 13px;
+            transition: background 0.15s;
+        }
+        .suggestions-dropdown .sug-item:hover,
+        .suggestions-dropdown .sug-item.active {
+            background: var(--accent-light);
+            color: var(--accent);
+        }
+
+        .filter-row { display: flex; gap: 8px; }
+        .filter-row .search-group { flex: 1; }
+
+        /* 按钮 */
+        .btn {
+            padding: 10px 16px;
+            font-size: 13px;
+            font-weight: 500;
+            border: none;
+            border-radius: var(--radius);
+            cursor: pointer;
+            transition: all 0.2s;
+            display: inline-flex;
+            align-items: center;
+            justify-content: center;
+            gap: 4px;
+            white-space: nowrap;
+        }
+        .btn-primary {
+            background: #4a4d54;
+            color: #fff;
+        }
+        .btn-primary:hover { background: #3a3d43; }
+        .btn-secondary {
+            background: #e8e9eb;
+            color: var(--text);
+        }
+        .btn-secondary:hover { background: #dbdce0; }
+        .btn-outline {
+            background: #fff;
+            border: 1px solid var(--border);
+            color: var(--text);
+        }
+        .btn-outline:hover { background: #f4f5f6; }
+        .btn-danger {
+            background: #fff;
+            border: 1px solid #f5c6cb;
+            color: var(--danger);
+        }
+        .btn-danger:hover { background: #fdf2f3; }
+        .btn-sm { padding: 5px 10px; font-size: 12px; }
+        .btn-block { width: 100%; }
+
+        .filter-actions {
+            display: flex;
+            gap: 8px;
+            flex-wrap: wrap;
+            margin-top: 4px;
+        }
+        .filter-actions .btn { flex: 1; min-width: 80px; }
+
+        /* ========== 右侧主区域 ========== */
+        .main-area {
+            flex: 1;
+            display: flex;
+            flex-direction: column;
+            gap: 12px;
+            min-width: 0;
+            overflow: hidden;
+        }
+
+        .result-toolbar {
+            display: flex;
+            align-items: center;
+            gap: 10px;
+            flex-wrap: wrap;
+        }
+        .result-toolbar .btn { flex: 0 0 auto; }
+
+        .stats-bar {
+            background: var(--card);
+            border: 1px solid var(--border);
+            border-radius: var(--radius);
+            padding: 12px 18px;
+            display: flex;
+            gap: 28px;
+            font-size: 13px;
+            flex-wrap: wrap;
+            box-shadow: var(--shadow);
+        }
+        .stat-item {
+            display: flex;
+            align-items: baseline;
+            gap: 6px;
+        }
+        .stat-item .stat-label { color: var(--text-secondary); }
+        .stat-item .stat-value {
+            font-weight: 700;
+            font-size: 15px;
+            color: var(--text);
+        }
+        .stat-item .stat-value.highlight { color: var(--text); font-size:16px; }
+
+        /* 结果列表（卡片视图） */
+        .result-list {
+            flex: 1;
+            overflow-y: auto;
+            display: flex;
+            flex-direction: column;
+            gap: 10px;
+        }
+        .result-list::-webkit-scrollbar { width: 6px; }
+        .result-list::-webkit-scrollbar-thumb { background: #c8ccd4; border-radius: 3px; }
+
+        .result-card {
+            background: var(--card);
+            border: 1px solid var(--border);
+            border-radius: var(--radius);
+            padding: 14px 16px;
+            box-shadow: var(--shadow);
+            transition: box-shadow 0.2s;
+            position: relative;
+        }
+        .result-card:hover {
+            box-shadow: 0 2px 8px rgba(0,0,0,0.1);
+        }
+        .result-card .card-header {
+            display: flex;
+            align-items: center;
+            justify-content: space-between;
+            margin-bottom: 8px;
+        }
+        .result-card .card-title {
+            font-size: 15px;
+            font-weight: 600;
+            color: var(--text);
+            cursor: pointer;
+            display: flex;
+            align-items: center;
+            gap: 6px;
+        }
+        .result-card .card-title:hover { color: var(--accent); }
+        .result-card .card-badge {
+            font-size: 11px;
+            padding: 2px 8px;
+            border-radius: 10px;
+            background: #f0f5ff;
+            color: var(--accent);
+        }
+        .card-grid {
+            display: grid;
+            grid-template-columns: repeat(auto-fill, minmax(200px, 1fr));
+            gap: 4px 16px;
+            font-size: 12px;
+            color: var(--text-secondary);
+        }
+        .card-grid .field {
+            display: flex;
+            gap: 4px;
+            overflow: hidden;
+        }
+        .card-grid .field .fname {
+            color: #999;
+            flex-shrink: 0;
+        }
+        .card-grid .field .fval {
+            color: var(--text);
+            white-space: nowrap;
+            overflow: hidden;
+            text-overflow: ellipsis;
+        }
+        .card-actions {
+            display: flex;
+            gap: 6px;
+            margin-top: 8px;
+        }
+        .highlight-match {
+            background: #fff3b0;
+            padding: 0 2px;
+            border-radius: 2px;
+        }
+
+        /* 卡片中的产品图片 */
+        .card-images {
+            display: flex;
+            gap: 6px;
+            margin-bottom: 8px;
+            flex-wrap: wrap;
+        }
+        .card-images img {
+            width: 80px;
+            height: 80px;
+            object-fit: cover;
+            border: 1px solid var(--border);
+            border-radius: 2px;
+            cursor: pointer;
+            transition: opacity 0.15s;
+        }
+        .card-images img:hover { opacity: 0.85; }
+
+        /* 详情弹窗 + 图片弹窗 */
+        .detail-overlay {
+            position: fixed;
+            inset: 0;
+            background: rgba(0,0,0,0.5);
+            z-index: 2000;
+            display: none;
+            align-items: center;
+            justify-content: center;
+        }
+        .detail-overlay.active { display: flex; }
+        .detail-modal {
+            background: #fff;
+            border-radius: 4px;
+            max-width: 750px;
+            width: 90vw;
+            max-height: 85vh;
+            overflow-y: auto;
+            box-shadow: 0 8px 32px rgba(0,0,0,0.25);
+        }
+        .detail-modal .dm-header {
+            padding: 14px 18px;
+            border-bottom: 1px solid var(--border);
+            display: flex;
+            justify-content: space-between;
+            align-items: center;
+            position: sticky;
+            top: 0;
+            background: #fff;
+            z-index: 1;
+        }
+        .detail-modal .dm-header h4 { font-size: 15px; font-weight: 600; }
+        .detail-modal .dm-close {
+            background: none;
+            border: none;
+            font-size: 20px;
+            cursor: pointer;
+            color: var(--text-secondary);
+            padding: 4px 8px;
+        }
+        .detail-modal .dm-body { padding: 16px 18px; }
+        .detail-modal .dm-images {
+            display: flex;
+            gap: 8px;
+            flex-wrap: wrap;
+            margin-bottom: 14px;
+        }
+        .detail-modal .dm-images img {
+            width: 120px;
+            height: 120px;
+            object-fit: cover;
+            border: 1px solid var(--border);
+            border-radius: 2px;
+            cursor: pointer;
+        }
+        .detail-modal .dm-images img:hover { opacity: 0.85; }
+        .detail-modal .dm-table {
+            width: 100%;
+            border-collapse: collapse;
+            font-size: 12px;
+        }
+        .detail-modal .dm-table td {
+            padding: 5px 8px;
+            border-bottom: 1px solid #eeeef0;
+        }
+        .detail-modal .dm-table td:first-child {
+            font-weight: 600;
+            color: var(--text-secondary);
+            width: 120px;
+            white-space: nowrap;
+        }
+
+        /* 图片放大弹窗 */
+        .img-overlay {
+            position: fixed;
+            inset: 0;
+            background: rgba(0,0,0,0.85);
+            z-index: 3000;
+            display: none;
+            align-items: center;
+            justify-content: center;
+            cursor: pointer;
+        }
+        .img-overlay.active { display: flex; }
+        .img-overlay img {
+            max-width: 90vw;
+            max-height: 90vh;
+            object-fit: contain;
+        }
+
+        .empty-state {
+            flex: 1;
+            display: flex;
+            flex-direction: column;
+            align-items: center;
+            justify-content: center;
+            color: #b0b5be;
+            gap: 8px;
+        }
+        .empty-state .empty-text { font-size: 14px; }
+
+        .pagination {
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            gap: 4px;
+            padding: 8px 0;
+        }
+        .pagination button, .pagination .page-num {
+            padding: 6px 12px;
+            font-size: 13px;
+            border: 1px solid var(--border);
+            border-radius: 4px;
+            background: #fff;
+            color: var(--text);
+            cursor: pointer;
+            transition: all 0.15s;
+        }
+        .pagination button:hover:not(:disabled) { background: #f5f6f7; }
+        .pagination button:disabled { opacity: 0.4; cursor: not-allowed; }
+        .pagination .page-num.active {
+            background: #4a4d54;
+            color: #fff;
+            border-color: #4a4d54;
+        }
+        .pagination .page-info {
+            color: var(--text-secondary);
+            font-size: 12px;
+            padding: 0 8px;
+        }
+
+        .toast {
+            position: fixed;
+            top: 70px;
+            right: 20px;
+            z-index: 9999;
+            padding: 12px 20px;
+            border-radius: var(--radius);
+            color: #fff;
+            font-size: 13px;
+            font-weight: 500;
+            box-shadow: 0 4px 12px rgba(0,0,0,0.2);
+            transform: translateX(120%);
+            transition: transform 0.3s ease;
+        }
+        .toast.show { transform: translateX(0); }
+        .toast.success { background: #5d7f5e; }
+        .toast.error { background: #c0392b; }
+        .toast.info { background: #4a4d54; }
+
+        .modal-overlay {
+            position: fixed;
+            inset: 0;
+            background: rgba(0,0,0,0.4);
+            z-index: 1000;
+            display: none;
+            align-items: center;
+            justify-content: center;
+        }
+        .modal-overlay.active { display: flex; }
+        .modal {
+            background: #fff;
+            border-radius: 8px;
+            padding: 24px;
+            width: 520px;
+            max-width: 90vw;
+            box-shadow: 0 8px 32px rgba(0,0,0,0.2);
+        }
+        .modal h4 { font-size: 16px; margin-bottom: 14px; }
+        .modal .drop-zone {
+            border: 2px dashed #c8ccd4;
+            border-radius: 8px;
+            padding: 40px;
+            text-align: center;
+            color: var(--text-secondary);
+            cursor: pointer;
+            transition: all 0.2s;
+            margin-bottom: 14px;
+        }
+        .modal .drop-zone:hover, .modal .drop-zone.dragover {
+            border-color: var(--accent);
+            background: var(--accent-light);
+        }
+        .modal .drop-zone .dz-icon { font-size: 36px; margin-bottom: 8px; }
+        .modal .modal-actions { display: flex; gap: 8px; justify-content: flex-end; }
+        .modal .progress-bar {
+            height: 4px;
+            background: #e8eaee;
+            border-radius: 2px;
+            margin-top: 12px;
+            overflow: hidden;
+        }
+        .modal .progress-bar .fill {
+            height: 100%;
+            background: var(--accent);
+            width: 0%;
+            transition: width 0.3s;
+        }
+    </style>
+</head>
+<body>
+
+<!-- 导航栏 -->
+<nav class="navbar">
+    <div class="logo">模具报价检索系统</div>
+    <div class="nav-actions">
+        <a href="/" class="btn btn-outline btn-sm" style="text-decoration:none;">🏠 返回首页</a>
+        <span class="db-badge" id="dbBadge">加载中...</span>
+        <button class="btn btn-outline btn-sm" onclick="document.getElementById('fileUploadInput').click()">导入Excel</button>
+        <input type="file" id="fileUploadInput" accept=".xlsx,.xls" style="display:none" onchange="handleFileUpload(event)">
+        <button class="btn btn-outline btn-sm" onclick="window.location.href='/table'">数据总览</button>
+        <button class="btn btn-outline btn-sm" onclick="reloadData()">刷新数据</button>
+        {% if username %}
+        <span style="font-size:12px;color:var(--text-secondary);margin-left:8px;">👤 {{ username }}</span>
+        <a href="/logout" class="btn btn-outline btn-sm" style="text-decoration:none;color:var(--danger);">退出</a>
+        {% endif %}
+    </div>
+</nav>
+
+<!-- 主容器 -->
+<div class="app-container">
+    <!-- 左侧筛选面板 -->
+    <aside class="filter-panel" id="filterPanel">
+        <h3>筛选条件</h3>
+
+        <div class="search-group" id="keywordGroup">
+            <label>关键词检索</label>
+            <input type="text" id="keywordInput" placeholder="输入关键词全局搜索..." autocomplete="off">
+            <div class="suggestions-dropdown" id="keywordSuggestions"></div>
+        </div>
+
+        <div id="dynamicFilters"></div>
+
+        <div class="filter-actions">
+            <button class="btn btn-primary" onclick="doSearch()">开始检索</button>
+            <button class="btn btn-secondary" onclick="clearFilters()">清空筛选</button>
+            <button class="btn btn-outline" onclick="exportFiltered()">导出筛选结果</button>
+        </div>
+    </aside>
+
+    <!-- 右侧主区域 -->
+    <main class="main-area">
+        <div class="result-toolbar">
+            <button class="btn btn-primary btn-sm" onclick="doSearch()">开始检索</button>
+            <button class="btn btn-secondary btn-sm" onclick="clearFilters()">清空筛选</button>
+            <button class="btn btn-outline btn-sm" onclick="exportFiltered()">导出Excel</button>
+            <span style="flex:1;"></span>
+            <button class="btn btn-outline btn-sm" onclick="window.location.href='/table'">数据总览</button>
+        </div>
+
+        <div class="stats-bar" id="statsBar">
+            <div class="stat-item">
+                <span class="stat-label">匹配单据总数：</span>
+                <span class="stat-value highlight" id="statTotal">0</span>
+                <span class="stat-label">条</span>
+            </div>
+            <div class="stat-item">
+                <span class="stat-label">平均报价：</span>
+                <span class="stat-value" id="statAvg">0</span>
+                <span class="stat-label">元</span>
+            </div>
+        </div>
+
+        <div class="result-list" id="resultList">
+            <div class="empty-state">
+                <div class="empty-text">暂无匹配的报价单据</div>
+            </div>
+        </div>
+
+        <div class="pagination" id="pagination"></div>
+    </main>
+</div>
+
+<div class="toast" id="toast"></div>
+
+<!-- 详情弹窗 -->
+<div class="detail-overlay" id="detailOverlay" onclick="if(event.target===this)closeDetailModal()">
+    <div class="detail-modal">
+        <div class="dm-header">
+            <h4 id="dmTitle">详情</h4>
+            <button class="dm-close" onclick="closeDetailModal()">&times;</button>
+        </div>
+        <div class="dm-body" id="dmBody"></div>
+    </div>
+</div>
+
+<!-- 图片放大弹窗 -->
+<div class="img-overlay" id="imgOverlay" onclick="closeImageModal()">
+    <img id="imgOverlayImg" src="" alt="">
+</div>
+
+<script>
+const STATE = {
+    allColumns: [],
+    filterColumns: [],
+    currentPage: 1,
+    totalPages: 1,
+    totalRecords: 0,
+    lastSearchParams: null,
+    loadedResults: []
+};
+
+document.addEventListener('DOMContentLoaded', async () => {
+    await loadColumnInfo();
+    await loadDbStatus();
+    buildDynamicFilters();
+    // 短暂延迟确保DOM完全就绪
+    setTimeout(() => doSearch(), 200);
+
+    const keywordInput = document.getElementById('keywordInput');
+    let debounceTimer;
+    keywordInput.addEventListener('input', () => {
+        clearTimeout(debounceTimer);
+        debounceTimer = setTimeout(() => {
+            showKeywordSuggestions(keywordInput.value);
+        }, 300);
+    });
+    keywordInput.addEventListener('keydown', (e) => {
+        if (e.key === 'Enter') doSearch();
+        handleSuggestionKeyboard(e);
+    });
+    keywordInput.addEventListener('blur', () => {
+        setTimeout(() => hideSuggestions('keywordSuggestions'), 200);
+    });
+});
+
+async function loadColumnInfo() {
+    try {
+        const resp = await fetch('/api/status');
+        const data = await resp.json();
+        STATE.allColumns = data.columns || [];
+        STATE.filterColumns = data.columns || [];
+        document.getElementById('dbBadge').textContent =
+            `记录: ${data.total} 条 | ${data.columns.length} 列 | ${data.source}`;
+        buildDynamicFilters();
+    } catch (e) {
+        console.error('加载列信息失败:', e);
+    }
+}
+
+async function loadDbStatus() {
+    try {
+        const resp = await fetch('/api/status');
+        const data = await resp.json();
+        document.getElementById('dbBadge').textContent =
+            `记录: ${data.total} 条 | ${data.columns.length} 列 | ${data.source}`;
+    } catch (e) {}
+}
+
+function buildDynamicFilters() {
+    const container = document.getElementById('dynamicFilters');
+    const cols = STATE.allColumns;
+
+    const priorityPatterns = [
+        '项目', '研发号', '客户', '产品名称', '产品编码',
+        '模具类型', '模具报价', '日期', '报价人',
+        '模仁', '流道', '热流道', '模腔',
+        '产品尺寸', '产品材料', '模具寿命', '规格牌号'
+    ];
+
+    // 过滤掉系统列和无效列
+    const validCols = cols.filter(col => {
+        if (['id', 'file_path', 'file_name', 'import_time'].includes(col)) return false;
+        if (col.toLowerCase().startsWith('unnamed')) return false;
+        if (!col || col === 'nan' || col === 'None') return false;
+        return true;
+    });
+
+    // 按优先级模式排序：匹配的按模式顺序排前面，不匹配的保持原顺序排后面
+    const matchedCols = [];
+    const usedCols = new Set();
+    
+    for (const pat of priorityPatterns) {
+        for (const col of validCols) {
+            if (usedCols.has(col)) continue;
+            if (col.toLowerCase().includes(pat.toLowerCase())) {
+                matchedCols.push(col);
+                usedCols.add(col);
+                break; // 每个模式只匹配第一个未使用的列
+            }
+        }
+    }
+
+    // 剩余未匹配的列保持原顺序
+    const otherCols = validCols.filter(col => !usedCols.has(col));
+    const orderedCols = [...matchedCols, ...otherCols].slice(0, 15);
+
+    if (orderedCols.length === 0) {
+        container.innerHTML = '<div style="color:#999;font-size:12px;padding:8px;">暂无数据列，请先导入Excel</div>';
+        return;
+    }
+
+    let html = '';
+    for (const col of orderedCols) {
+        const label = getColumnLabel(col);
+        html += `
+        <div class="search-group" style="position:relative;">
+            <label>${label}</label>
+            <input type="text" class="filter-input" data-column="${escapeHtml(col)}"
+                   placeholder="输入${label}筛选..."
+                   autocomplete="off"
+                   oninput="onFilterInput(this)"
+                   onkeydown="handleFilterKeydown(event, this)"
+                   onfocus="onFilterFocus(this)"
+                   onblur="onFilterBlur(this)">
+            <div class="suggestions-dropdown" data-for="${escapeHtml(col)}"></div>
+        </div>`;
+    }
+    container.innerHTML = html;
+}
+
+function getColumnLabel(col) {
+    const exactMap = {
+        '项目': '项目编号',
+        '研发号': '研发号',
+        '客户': '客户名称',
+        '产品名称': '产品名称',
+        '产品编码': '产品编码',
+        '模具类型': '模具类型',
+        '模具报价市场价未税_RMB': '模具报价(未税)',
+        '日期': '报价日期',
+        '报价人': '报价人',
+        '模仁材料': '模仁材料',
+        '流道类型': '流道类型',
+        '热流道品牌': '热流道品牌',
+        '模腔数': '模腔数',
+        '产品尺寸': '产品尺寸',
+        '产品材料': '产品材料',
+        '模具寿命': '模具寿命',
+        '规格牌号': '规格牌号',
+        '模具号': '模具编号',
+        '项目号': '项目编号',
+        '项目编号': '项目编号',
+        '项目名称': '项目名称',
+        '报价类别': '报价类型',
+        'OA价格': 'OA价格',
+        '发起人': '发起人',
+        '模芯材料': '模芯材料',
+        '模架': '模架',
+        '穴数': '穴数',
+        '模具结构描述': '模具结构',
+        '热流道': '热流道',
+    };
+    if (exactMap[col]) return exactMap[col];
+    return col;
+}
+
+let filterDebounceTimers = {};
+
+function onFilterInput(input) {
+    const col = input.dataset.column;
+    clearTimeout(filterDebounceTimers[col]);
+    filterDebounceTimers[col] = setTimeout(() => {
+        showFilterSuggestions(input, col);
+    }, 300);
+}
+
+function onFilterFocus(input) {
+    const col = input.dataset.column;
+    // 聚焦时立即显示该列的所有可选值
+    showFilterSuggestions(input, col);
+}
+
+function onFilterBlur(input) {
+    setTimeout(() => {
+        const dropdown = input.parentElement.querySelector('.suggestions-dropdown');
+        if (dropdown) dropdown.classList.remove('active');
+    }, 300);
+}
+
+function handleFilterKeydown(e, input) {
+    if (e.key === 'Enter') {
+        doSearch();
+        return;
+    }
+    const dropdown = input.parentElement.querySelector('.suggestions-dropdown');
+    const items = dropdown ? dropdown.querySelectorAll('.sug-item') : [];
+    let activeIdx = -1;
+    items.forEach((item, i) => { if (item.classList.contains('active')) activeIdx = i; });
+
+    if (e.key === 'ArrowDown') {
+        e.preventDefault();
+        if (activeIdx < items.length - 1) {
+            if (activeIdx >= 0) items[activeIdx].classList.remove('active');
+            items[activeIdx + 1].classList.add('active');
+            items[activeIdx + 1].scrollIntoView({ block: 'nearest' });
+        }
+    } else if (e.key === 'ArrowUp') {
+        e.preventDefault();
+        if (activeIdx > 0) {
+            items[activeIdx].classList.remove('active');
+            items[activeIdx - 1].classList.add('active');
+            items[activeIdx - 1].scrollIntoView({ block: 'nearest' });
+        }
+    } else if (e.key === 'Escape') {
+        dropdown.classList.remove('active');
+    }
+}
+
+async function showFilterSuggestions(input, column) {
+    const dropdown = input.parentElement.querySelector('.suggestions-dropdown');
+    if (!dropdown) return;
+    const searchTerm = input.value.trim();
+
+    try {
+        const resp = await fetch(`/api/column_values?column=${encodeURIComponent(column)}&search=${encodeURIComponent(searchTerm)}`);
+        const values = await resp.json();
+
+        if (values.length === 0) {
+            dropdown.classList.remove('active');
+            return;
+        }
+
+        dropdown.innerHTML = values.map(v =>
+            `<div class="sug-item" data-value="${escapeHtml(String(v))}" 
+                  onmousedown="selectFilterSuggestion('${escapeHtml(column)}', '${escapeHtml(String(v))}')">${escapeHtml(String(v))}</div>`
+        ).join('');
+        dropdown.classList.add('active');
+    } catch (e) {
+        console.error('加载筛选建议失败:', e);
+    }
+}
+
+function selectFilterSuggestion(column, value) {
+    const inputs = document.querySelectorAll(`.filter-input[data-column="${column}"]`);
+    if (inputs.length > 0) {
+        inputs[0].value = value;
+        const dropdown = inputs[0].parentElement.querySelector('.suggestions-dropdown');
+        if (dropdown) dropdown.classList.remove('active');
+    }
+    doSearch();
+}
+
+async function showKeywordSuggestions(term) {
+    const dropdown = document.getElementById('keywordSuggestions');
+    if (!term || term.length < 1) {
+        dropdown.classList.remove('active');
+        return;
+    }
+    try {
+        const resp = await fetch(`/api/autocomplete?term=${encodeURIComponent(term)}`);
+        const values = await resp.json();
+        if (values.length === 0) { dropdown.classList.remove('active'); return; }
+        dropdown.innerHTML = values.map(v =>
+            `<div class="sug-item" data-value="${escapeHtml(String(v))}"
+                  onmousedown="selectKeywordSuggestion('${escapeHtml(String(v))}')">${escapeHtml(String(v))}</div>`
+        ).join('');
+        dropdown.classList.add('active');
+    } catch (e) {}
+}
+
+function selectKeywordSuggestion(value) {
+    document.getElementById('keywordInput').value = value;
+    hideSuggestions('keywordSuggestions');
+    doSearch();
+}
+
+function handleSuggestionKeyboard(e) {
+    const dropdown = document.getElementById('keywordSuggestions');
+    const items = dropdown.querySelectorAll('.sug-item');
+    let activeIdx = -1;
+    items.forEach((item, i) => { if (item.classList.contains('active')) activeIdx = i; });
+
+    if (e.key === 'ArrowDown') {
+        e.preventDefault();
+        if (activeIdx < items.length - 1) {
+            if (activeIdx >= 0) items[activeIdx].classList.remove('active');
+            items[activeIdx + 1].classList.add('active');
+        } else if (items.length > 0) {
+            items[0].classList.add('active');
+        }
+    } else if (e.key === 'ArrowUp') {
+        e.preventDefault();
+        if (activeIdx > 0) {
+            items[activeIdx].classList.remove('active');
+            items[activeIdx - 1].classList.add('active');
+        }
+    } else if (e.key === 'Enter') {
+        const active = dropdown.querySelector('.sug-item.active');
+        if (active) {
+            e.preventDefault();
+            document.getElementById('keywordInput').value = active.dataset.value;
+            hideSuggestions('keywordSuggestions');
+            doSearch();
+        }
+    } else if (e.key === 'Escape') {
+        hideSuggestions('keywordSuggestions');
+    }
+}
+
+function hideSuggestions(id) {
+    const el = document.getElementById(id);
+    if (el) el.classList.remove('active');
+}
+
+async function doSearch(page = 1) {
+    STATE.currentPage = page;
+
+    // 如果列信息还没加载，等待一下
+    if (STATE.allColumns.length === 0) {
+        await loadColumnInfo();
+    }
+
+    const keyword = document.getElementById('keywordInput').value.trim();
+    const filters = {};
+    document.querySelectorAll('.filter-input').forEach(input => {
+        const val = input.value.trim();
+        if (val) filters[input.dataset.column] = val;
+    });
+
+    const params = {
+        keyword: keyword,
+        filters: filters,
+        page: page,
+        per_page: 20,
+        sort_col: '',
+        sort_order: 'asc'
+    };
+
+    STATE.lastSearchParams = params;
+
+    try {
+        const resp = await fetch('/api/search', {
+            method: 'POST',
+            headers: { 'Content-Type': 'application/json' },
+            body: JSON.stringify(params)
+        });
+        const result = await resp.json();
+
+        if (result.success) {
+            STATE.loadedResults = result.data;
+            STATE.totalRecords = result.total;
+            STATE.totalPages = result.total_pages;
+            renderResults(result);
+            renderPagination(result);
+            updateStats(result);
+        } else {
+            console.error('搜索返回失败:', result);
+        }
+    } catch (e) {
+        console.error('搜索失败:', e);
+        // 静默重试一次
+        setTimeout(() => doSearch(page), 500);
+    }
+}
+
+function renderResults(result) {
+    const container = document.getElementById('resultList');
+    const keyword = document.getElementById('keywordInput').value.trim();
+
+    if (!result.data || result.data.length === 0) {
+        container.innerHTML = `
+            <div class="empty-state">
+                <div class="empty-text">暂无匹配的报价单据</div>
+            </div>`;
+        return;
+    }
+
+    let html = '';
+    for (const row of result.data) {
+        const rowNum = row._row_num || '';
+        const projectNo = row['项目号'] || row['项目编号'] || '';
+        const displayId = projectNo ? `${rowNum}-${projectNo}` : `#${rowNum}`;
+        const displayCols = (result.all_columns || STATE.allColumns).filter(
+            c => !['id', '_row_num', 'file_path', 'file_name', 'import_time'].includes(c) && row[c] &&
+                 !c.toLowerCase().startsWith('unnamed') && c !== 'nan' && c !== 'None'
+        ).slice(0, 14);
+
+        let gridHtml = '';
+        for (const col of displayCols) {
+            let val = String(row[col] || '');
+            if (keyword && val.includes(keyword)) {
+                val = val.replace(new RegExp(escapeRegex(keyword), 'g'), `<span class="highlight-match">${keyword}</span>`);
+            }
+            gridHtml += `<div class="field"><span class="fname">${getColumnLabel(col)}：</span><span class="fval">${val}</span></div>`;
+        }
+
+        html += `
+        <div class="result-card">
+            <div class="card-header">
+                <span class="card-title">${escapeHtml(displayId)}</span>
+                <span class="card-badge">#${rowNum}</span>
+            </div>
+            ${row._images && row._images.length > 0 ? `
+            <div class="card-images">
+                ${row._images.slice(0, 3).map(img => `<img src="${img}" onclick="showImageModal('${img}')" loading="lazy" onerror="this.style.display='none'">`).join('')}
+            </div>` : ''}
+            <div class="card-grid">${gridHtml}</div>
+            <div class="card-actions">
+                <button class="btn btn-outline btn-sm" onclick="copyRecord(${row.id})">复制本条报价</button>
+                <button class="btn btn-outline btn-sm" onclick="showDetailModal(${row.id})">查看详情</button>
+            </div>
+        </div>`;
+    }
+    container.innerHTML = html;
+}
+
+function renderPagination(result) {
+    const container = document.getElementById('pagination');
+    const { page, total_pages, total } = result;
+
+    if (total_pages <= 1) {
+        container.innerHTML = `<span class="page-info">共 ${total} 条记录</span>`;
+        return;
+    }
+
+    let html = `<button ${page <= 1 ? 'disabled' : ''} onclick="doSearch(1)">⏮</button>`;
+    html += `<button ${page <= 1 ? 'disabled' : ''} onclick="doSearch(${page - 1})">◀</button>`;
+
+    const maxButtons = 7;
+    let start = Math.max(1, page - Math.floor(maxButtons / 2));
+    let end = Math.min(total_pages, start + maxButtons - 1);
+    if (end - start < maxButtons - 1) start = Math.max(1, end - maxButtons + 1);
+
+    if (start > 1) html += `<span class="page-num" onclick="doSearch(1)">1</span><span class="page-info">...</span>`;
+    for (let i = start; i <= end; i++) {
+        html += `<span class="page-num ${i === page ? 'active' : ''}" onclick="doSearch(${i})">${i}</span>`;
+    }
+    if (end < total_pages) html += `<span class="page-info">...</span><span class="page-num" onclick="doSearch(${total_pages})">${total_pages}</span>`;
+
+    html += `<button ${page >= total_pages ? 'disabled' : ''} onclick="doSearch(${page + 1})">▶</button>`;
+    html += `<button ${page >= total_pages ? 'disabled' : ''} onclick="doSearch(${total_pages})">⏭</button>`;
+    html += `<span class="page-info">共 ${total} 条</span>`;
+
+    container.innerHTML = html;
+}
+
+function updateStats(result) {
+    document.getElementById('statTotal').textContent = result.total || 0;
+    const stats = result.stats || {};
+    document.getElementById('statAvg').textContent = (stats.price_avg || 0).toFixed(2);
+}
+
+function clearFilters() {
+    document.getElementById('keywordInput').value = '';
+    document.querySelectorAll('.filter-input').forEach(input => { input.value = ''; });
+    doSearch();
+}
+
+function copyRecord(id) {
+    const card = event.target.closest('.result-card');
+    if (card) {
+        const text = card.innerText;
+        navigator.clipboard.writeText(text).then(() => {
+            showToast('报价信息已复制', 'success');
+        });
+    }
+}
+
+async function exportFiltered() {
+    const keyword = document.getElementById('keywordInput').value.trim();
+    const filters = {};
+    document.querySelectorAll('.filter-input').forEach(input => {
+        const val = input.value.trim();
+        if (val) filters[input.dataset.column] = val;
+    });
+
+    try {
+        const resp = await fetch('/api/export', {
+            method: 'POST',
+            headers: { 'Content-Type': 'application/json' },
+            body: JSON.stringify({ keyword, filters })
+        });
+        if (resp.ok) {
+            const blob = await resp.blob();
+            const url = URL.createObjectURL(blob);
+            const a = document.createElement('a');
+            a.href = url;
+            a.download = `报价导出_${new Date().toISOString().slice(0,10)}.xlsx`;
+            a.click();
+            URL.revokeObjectURL(url);
+            showToast('导出成功', 'success');
+        }
+    } catch (e) {
+        showToast('导出失败', 'error');
+    }
+}
+
+async function reloadData() {
+    showToast('正在重新加载Excel数据...', 'info');
+    try {
+        const resp = await fetch('/api/reload', {
+            method: 'POST',
+            headers: { 'Content-Type': 'application/json' },
+            body: JSON.stringify({})
+        });
+        const r = await resp.json();
+        if (r.success) {
+            showToast(r.message, 'success');
+            await loadColumnInfo();
+            doSearch();
+        } else {
+            showToast(r.message, 'error');
+        }
+    } catch (e) {
+        showToast('刷新失败', 'error');
+    }
+}
+
+async function handleFileUpload(event) {
+    const file = event.target.files[0];
+    if (!file) return;
+    if (!confirm(`确定导入 ${file.name} 吗？这将替换当前数据。`)) {
+        event.target.value = '';
+        return;
+    }
+    showToast('正在导入...', 'info');
+    const formData = new FormData();
+    formData.append('file', file);
+    try {
+        const resp = await fetch('/api/import_excel', { method: 'POST', body: formData });
+        const r = await resp.json();
+        if (r.success) {
+            showToast(r.message, 'success');
+            await loadColumnInfo();
+            await loadDbStatus();
+            buildDynamicFilters();
+            doSearch();
+        } else {
+            showToast(r.message, 'error');
+        }
+    } catch (e) {
+        showToast('导入失败', 'error');
+    }
+    event.target.value = '';
+}
+
+function showToast(message, type = 'info') {
+    const toast = document.getElementById('toast');
+    toast.textContent = message;
+    toast.className = `toast ${type} show`;
+    setTimeout(() => { toast.classList.remove('show'); }, 2500);
+}
+
+// ============ 详情弹窗 ============
+function showDetailModal(rowId) {
+    const row = STATE.loadedResults.find(r => r.id === rowId);
+    if (!row) return;
+
+    const allCols = STATE.allColumns.filter(
+        c => !['id', '_row_num', 'file_path', 'file_name', 'import_time'].includes(c) &&
+             !c.toLowerCase().startsWith('unnamed') && c !== 'nan' && c !== 'None'
+    );
+
+    const rowNum = row._row_num || '';
+    const projectNo = row['项目号'] || row['项目编号'] || '';
+    const displayId = projectNo ? `${rowNum}-${projectNo}` : `#${rowNum}`;
+
+    document.getElementById('dmTitle').textContent = displayId;
+
+    let html = '';
+
+    // 图片
+    if (row._images && row._images.length > 0) {
+        html += '<div class="dm-images">';
+        row._images.forEach(img => {
+            html += `<img src="${img}" onclick="showImageModal('${img}')" onerror="this.style.display='none'" loading="lazy">`;
+        });
+        html += '</div>';
+    }
+
+    // 详细字段表
+    html += '<table class="dm-table">';
+    for (const col of allCols) {
+        const val = row[col];
+        if (val === null || val === undefined || val === '') continue;
+        html += `<tr><td>${getColumnLabel(col)}</td><td>${escapeHtml(String(val))}</td></tr>`;
+    }
+    html += '</table>';
+
+    document.getElementById('dmBody').innerHTML = html;
+    document.getElementById('detailOverlay').classList.add('active');
+}
+
+function closeDetailModal() {
+    document.getElementById('detailOverlay').classList.remove('active');
+}
+
+function showImageModal(src) {
+    document.getElementById('imgOverlayImg').src = src;
+    document.getElementById('imgOverlay').classList.add('active');
+}
+
+function closeImageModal() {
+    document.getElementById('imgOverlay').classList.remove('active');
+}
+
+// ESC 关闭弹窗
+document.addEventListener('keydown', (e) => {
+    if (e.key === 'Escape') {
+        closeDetailModal();
+        closeImageModal();
+    }
+});
+
+function escapeHtml(str) {
+    if (!str) return '';
+    const div = document.createElement('div');
+    div.textContent = str;
+    return div.innerHTML;
+}
+
+function escapeRegex(str) {
+    return str.replace(/[.*+?^${}()|[\]\\]/g, '\\$&');
+}
+</script>
+
+</body>
+</html>
